@@ -75,6 +75,16 @@ describe("refile within the buffer", function()
 		assert.same({ "# A", "# B", "# X", "## c" }, get_buf())
 	end)
 
+	it("turns setext headings ATX rather than join them to the paragraph above", function()
+		set_buf({ "# A", "a", "", "B", "===", "b", "# C", "c" }, 4)
+		refile("[No Name] (top level)")
+		assert.same({ "# A", "a", "", "# C", "c", "# B", "b" }, get_buf())
+		set_buf({ "# A", "a", "# Y", "", "B", "===", "b" }, 3)
+		refile("[No Name] (top level)")
+		assert.same({ "# A", "a", "# B", "b", "# Y", "" }, get_buf())
+		assert.equal(3, vim.api.nvim_win_get_cursor(0)[1])
+	end)
+
 	it("refuses levels past 6", function()
 		set_buf({ "###### deep", "# X", "## c" }, 2)
 		assert.equal("Cannot demote past level 6", refile("[No Name]/deep"))
@@ -97,6 +107,17 @@ describe("refile across files", function()
 	end)
 
 	it("lists the project's files, the source first", function()
+		vim.api.nvim_win_set_cursor(0, { 1, 0 })
+		assert.same(
+			{ "src.md (top level)", "src.md/B", "sub/target.md (top level)", "sub/target.md/T" },
+			labels(Refile.targets(assert(Ops.current()), "dir"))
+		)
+	end)
+
+	it("reads an unloaded file from disk, not a loaded buffer whose name extends its path", function()
+		local mdx_buf = vim.fn.bufadd(dir .. "/sub/target.mdx")
+		vim.fn.bufload(mdx_buf)
+		vim.api.nvim_buf_set_lines(mdx_buf, 0, -1, false, { "# other" })
 		vim.api.nvim_win_set_cursor(0, { 1, 0 })
 		assert.same(
 			{ "src.md (top level)", "src.md/B", "sub/target.md (top level)", "sub/target.md/T" },

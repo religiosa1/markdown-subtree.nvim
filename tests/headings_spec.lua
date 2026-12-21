@@ -26,6 +26,7 @@ describe("headings", function()
 		"> # quoted",
 		"  ### indented",
 		"##",
+		"# #",
 	}
 
 	it("lists structural headings only", function()
@@ -34,6 +35,7 @@ describe("headings", function()
 			{ 11, 13, 1, true, "Setext two lines" },
 			{ 17, 17, 3, false, "indented" },
 			{ 18, 18, 2, false, "" },
+			{ 19, 19, 1, false, "" },
 		}
 		assert.same(expected, summary(Headings.from_lines(lines)))
 

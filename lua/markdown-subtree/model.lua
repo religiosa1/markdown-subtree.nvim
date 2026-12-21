@@ -95,7 +95,8 @@ function M.rewrite(lines, heading, level)
 		for k = 1, #lines - 1 do
 			table.insert(text, vim.trim(lines[k]))
 		end
-		local joined = table.concat(text, " ")
+		-- escaped, as a trailing ` #` would be an ATX closing sequence
+		local joined = table.concat(text, " "):gsub("(%s)(#+)$", "%1\\%2")
 		return { joined == "" and marker or marker .. " " .. joined }
 	end
 	local indent, rest = lines[1]:match("^(%s*)#+(.*)$")

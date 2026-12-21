@@ -82,7 +82,9 @@ function M.select_textobject(ai_type)
 	local index = vim.v.count1
 	local mode = vim.fn.mode()
 	local visual = mode == "v" or mode == "V" or mode == "\22"
-	if visual then
+	-- a one-character selection is a fresh one, as with vim's own textobjects (`vap`)
+	local growing = mode == "V" or (visual and not vim.deep_equal(vim.fn.getpos("v"), vim.fn.getpos(".")))
+	if growing then
 		local first, last = vim.fn.line("v"), vim.fn.line(".")
 		first, last = math.min(first, last), math.max(first, last)
 		-- skip the ranges the selection already covers

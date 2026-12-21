@@ -64,6 +64,12 @@ describe("rewrite", function()
 		local setext = h(1, 1, { last = 3, setext = true })
 		assert.same({ "## Line one line two" }, Model.rewrite({ "Line one", "  line two", "====" }, setext, 2))
 	end)
+
+	it("escapes the trailing hashes of setext text, which ATX would drop", function()
+		local setext = h(1, 1, { last = 2, setext = true })
+		assert.same({ "## Learn C \\##" }, Model.rewrite({ "Learn C ##", "====" }, setext, 2))
+		assert.same({ "## C#" }, Model.rewrite({ "C#", "====" }, setext, 2))
+	end)
 end)
 
 describe("shift", function()

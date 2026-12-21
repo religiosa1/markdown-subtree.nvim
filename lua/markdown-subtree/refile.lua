@@ -32,10 +32,24 @@ local function markdown_files(root)
 	return files
 end
 
+local function buf_path(buf)
+	local name = vim.api.nvim_buf_get_name(buf)
+	return name ~= "" and vim.fs.normalize(vim.fn.fnamemodify(name, ":p")) or nil
+end
+
+-- bufnr() would take the path as a pattern and accept partial matches (`a.md` in `a.mdx`)
+local function loaded_buf(path)
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if vim.api.nvim_buf_is_loaded(buf) and buf_path(buf) == path then
+			return buf
+		end
+	end
+end
+
 -- headings of a file, from its buffer if loaded, as that may hold unsaved changes
 local function file_headings(path)
-	local buf = vim.fn.bufnr(path)
-	if buf ~= -1 and vim.api.nvim_buf_is_loaded(buf) then
+	local buf = loaded_buf(path)
+	if buf then
 		return Headings.from_buffer(buf)
 	end
 	local ok, lines = pcall(vim.fn.readfile, path)
@@ -74,11 +88,6 @@ local function add_file_targets(targets, base, headings, exclude)
 			)
 		end
 	end
-end
-
-local function buf_path(buf)
-	local name = vim.api.nvim_buf_get_name(buf)
-	return name ~= "" and vim.fs.normalize(vim.fn.fnamemodify(name, ":p")) or nil
 end
 
 ---Refile targets: the source buffer first, then (scope "dir") the other markdown files
@@ -164,6 +173,7 @@ function M.apply(src, target, win)
 
 	local empty = line_count == 1 and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
 	if empty then
+		insert_at = 1
 		vim.api.nvim_buf_set_lines(buf, 0, 1, false, moved)
 	else
 		vim.api.nvim_buf_set_lines(buf, insert_at - 1, insert_at - 1, false, moved)
@@ -172,9 +182,22 @@ function M.apply(src, target, win)
 	local offset = (same and insert_at <= src.first) and #moved or 0
 	vim.api.nvim_buf_set_lines(src.buf, src.first - 1 + offset, src.last + offset, false, {})
 
+	local moved_first = insert_at
+	if same and insert_at > src.last then
+		-- removing the subtree above shifted the inserted lines up
+		moved_first = insert_at - (src.last - src.first + 1)
+	end
+	local target_junctions = { moved_first, moved_first + #moved }
+	local gap = src.first + offset
+	if same then
+		gap = Ops.detach_setext(buf, vim.list_extend(target_junctions, { gap }), gap)
+	else
+		Ops.detach_setext(buf, target_junctions, 0)
+		gap = Ops.detach_setext(src.buf, { gap }, gap)
+	end
+
 	if win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == src.buf then
-		local row = math.min(src.first + offset, vim.api.nvim_buf_line_count(src.buf))
-		vim.api.nvim_win_set_cursor(win, { row, 0 })
+		vim.api.nvim_win_set_cursor(win, { math.min(gap, vim.api.nvim_buf_line_count(src.buf)), 0 })
 	end
 	if not same and Config.options.refile.write then
 		write(buf)

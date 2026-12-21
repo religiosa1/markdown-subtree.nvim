@@ -55,7 +55,8 @@ local function to_heading(node, source)
 	local content = node:field("heading_content")[1]
 	if content then
 		local text = vim.treesitter.get_node_text(content, source):gsub("%s+", " ")
-		heading.text = vim.trim(heading.setext and text or text:gsub("%s#+%s*$", ""))
+		-- the leading space lets a bare closing sequence (`# #`) go too
+		heading.text = vim.trim(heading.setext and text or (" " .. text):gsub("%s#+%s*$", ""))
 	end
 	return heading
 end

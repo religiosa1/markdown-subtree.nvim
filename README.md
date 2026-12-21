@@ -38,7 +38,9 @@ computed from heading levels, as treesitter's `section` nodes don't account for
 setext headings.
 
 Setext headings (`Title` underlined with `===` or `---`) are converted to ATX
-(`# Title`) once their level changes, as setext can only do levels 1 and 2.
+(`# Title`) once their level changes, as setext can only do levels 1 and 2,
+and when an edit puts them right below a non-blank line, which they would join
+as a paragraph.
 
 ## Installation
 

@@ -72,6 +72,50 @@ function M.shift(delta)
 	vim.api.nvim_win_set_cursor(0, { row, col })
 end
 
+---Makes the setext heading starting at `lnum`, if any, ATX when the line above isn't blank:
+---it would join that line's paragraph otherwise.
+---@param buf integer
+---@param lnum integer
+---@return integer removed lines
+local function detach_setext_at(buf, lnum)
+	if lnum <= 1 or lnum > vim.api.nvim_buf_line_count(buf) then
+		return 0
+	end
+	local above = vim.api.nvim_buf_get_lines(buf, lnum - 2, lnum - 1, false)[1]
+	if above:match("^%s*$") then
+		return 0
+	end
+	-- parsed on their own, the lines below don't join the line above
+	local rest = vim.api.nvim_buf_get_lines(buf, lnum - 1, -1, false)
+	local heading = (Headings.from_lines(rest) or {})[1]
+	if not (heading and heading.first == 1 and heading.setext) then
+		return 0
+	end
+	local atx = Model.rewrite(vim.list_slice(rest, 1, heading.last), heading, heading.level)
+	vim.api.nvim_buf_set_lines(buf, lnum - 1, lnum - 1 + heading.last, false, atx)
+	return heading.last - 1
+end
+
+---Detaches the setext headings at `lnums` (see detach_setext_at): the lines where an edit put
+---a block next to other content.
+---@param buf integer
+---@param lnums integer[]
+---@param row integer a line below them
+---@return integer row moved up by the lines removed above it
+function M.detach_setext(buf, lnums, row)
+	-- bottom-up, so the lines still to go stay valid
+	table.sort(lnums, function(a, b)
+		return a > b
+	end)
+	for _, lnum in ipairs(lnums) do
+		local removed = detach_setext_at(buf, lnum)
+		if row > lnum then
+			row = row - removed
+		end
+	end
+	return row
+end
+
 ---Swaps the subtree with its previous or next sibling; the cursor goes to its heading.
 ---@param direction "up"|"down"
 ---@return string? err
@@ -95,7 +139,9 @@ function M.move(direction)
 	local lower_lines = vim.api.nvim_buf_get_lines(buf, lower.first - 1, lower.last, false)
 	local swapped = vim.list_extend(vim.list_slice(lower_lines), upper_lines)
 	vim.api.nvim_buf_set_lines(buf, upper.first - 1, lower.last, false, swapped)
-	local row = direction == "up" and upper.first or upper.first + #lower_lines
+	local upper_now = upper.first + #lower_lines
+	local row = direction == "up" and upper.first or upper_now
+	row = M.detach_setext(buf, { upper.first, upper_now, lower.last + 1 }, row)
 	vim.api.nvim_win_set_cursor(0, { row, 0 })
 end
 
@@ -107,9 +153,13 @@ function M.delete(register)
 	if not subtree then
 		return err
 	end
-	-- `"` starts a comment on the Ex command line; the unnamed register is the default anyway
-	local reg = register == '"' and "" or register
-	vim.cmd(("silent keepjumps %d,%ddelete %s"):format(subtree.first, subtree.last, reg))
+	-- not `vim.cmd("delete 1")`: a digit there is a count, not a register
+	vim.cmd.delete({
+		range = { subtree.first, subtree.last },
+		reg = register ~= "" and register or nil,
+		mods = { silent = true, keepjumps = true },
+	})
+	M.detach_setext(subtree.buf, { subtree.first }, 0)
 end
 
 ---Line ranges of the subtrees around the cursor, innermost first. "a" is the whole
