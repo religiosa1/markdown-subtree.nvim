@@ -39,7 +39,10 @@ describe("refile within the buffer", function()
 
 	it("lists outline paths, without the subtree itself", function()
 		set_buf(doc, 2)
-		assert.same({ "[No Name] (top level)", "[No Name]/B", "[No Name]/C" }, labels(Refile.targets(assert(Ops.current()), "buffer")))
+		assert.same(
+			{ "[No Name] (top level)", "[No Name]/B", "[No Name]/C" },
+			labels(Refile.targets(assert(Ops.current()), "buffer"))
+		)
 		set_buf(doc, 4)
 		assert.same(
 			{ "[No Name] (top level)", "[No Name]/A", "[No Name]/A/A2", "[No Name]/B", "[No Name]/C" },

@@ -28,8 +28,8 @@ local query
 local function is_structural(node)
 	local parent = node:parent()
 	while parent do
-		local type = parent:type()
-		if type ~= "section" and type ~= "document" then
+		local parent_type = parent:type()
+		if parent_type ~= "section" and parent_type ~= "document" then
 			return false
 		end
 		parent = parent:parent()
@@ -74,27 +74,30 @@ local function collect(tree, source)
 	return headings
 end
 
+---@param source integer|string buffer or text
+---@param get_parser fun(source: integer|string, lang: string): vim.treesitter.LanguageTree?
+---@return Heading[]? headings
+---@return string? err
+local function parse(source, get_parser)
+	local ok, parser = pcall(get_parser, source, "markdown")
+	if not ok or not parser then
+		return nil, "markdown treesitter parser missing"
+	end
+	return collect(parser:parse()[1], source)
+end
+
 ---@param buf integer
 ---@return Heading[]? headings
 ---@return string? err
 function M.from_buffer(buf)
-	local ok, parser = pcall(vim.treesitter.get_parser, buf, "markdown")
-	if not ok or not parser then
-		return nil, "markdown treesitter parser missing"
-	end
-	return collect(parser:parse()[1], buf)
+	return parse(buf, vim.treesitter.get_parser)
 end
 
 ---@param lines string[]
 ---@return Heading[]? headings
 ---@return string? err
 function M.from_lines(lines)
-	local source = table.concat(lines, "\n") .. "\n"
-	local ok, parser = pcall(vim.treesitter.get_string_parser, source, "markdown")
-	if not ok or not parser then
-		return nil, "markdown treesitter parser missing"
-	end
-	return collect(parser:parse()[1], source)
+	return parse(table.concat(lines, "\n") .. "\n", vim.treesitter.get_string_parser)
 end
 
 return M

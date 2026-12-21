@@ -16,7 +16,7 @@ local M = {}
 ---@param headings Heading[]
 ---@param index integer
 ---@return Subtree
-function M.subtree(buf, headings, index)
+local function subtree_at(buf, headings, index)
 	return {
 		buf = buf,
 		headings = headings,
@@ -40,7 +40,7 @@ function M.current()
 	if not index then
 		return nil, "Before first heading"
 	end
-	return M.subtree(buf, headings, index)
+	return subtree_at(buf, headings, index)
 end
 
 ---Changes every heading level of the subtree by `delta`, keeping the cursor on its text.
@@ -81,16 +81,12 @@ function M.move(direction)
 		return err
 	end
 	local headings, buf = subtree.headings, subtree.buf
-	local sibling
-	if direction == "up" then
-		sibling = Model.prev_sibling(headings, subtree.index)
-	else
-		sibling = Model.next_sibling(headings, subtree.index)
-	end
+	local find_sibling = direction == "up" and Model.prev_sibling or Model.next_sibling
+	local sibling = find_sibling(headings, subtree.index)
 	if not sibling then
 		return "Cannot move past superior level or buffer limit"
 	end
-	local other = M.subtree(buf, headings, sibling)
+	local other = subtree_at(buf, headings, sibling)
 	local upper, lower = subtree, other
 	if direction == "up" then
 		upper, lower = other, subtree
@@ -128,7 +124,7 @@ function M.ranges(ai_type)
 	local buf, headings = subtree.buf, subtree.headings
 	local ranges = {}
 	for _, index in ipairs(Model.ancestors(headings, subtree.index)) do
-		local outer = M.subtree(buf, headings, index)
+		local outer = subtree_at(buf, headings, index)
 		local first, last = outer.first, outer.last
 		if ai_type == "i" then
 			first = headings[index].last + 1

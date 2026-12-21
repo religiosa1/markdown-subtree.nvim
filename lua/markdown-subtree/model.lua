@@ -148,12 +148,11 @@ end
 ---@param first_line integer
 ---@return Heading[]
 function M.relative(headings, from, to, first_line)
-	local out = {}
+	local out, offset = {}, first_line - 1
 	for j = from, to do
-		local heading = vim.deepcopy(headings[j])
-		heading.first = heading.first - first_line + 1
-		heading.last = heading.last - first_line + 1
-		table.insert(out, heading)
+		local heading = headings[j]
+		local shifted = { first = heading.first - offset, last = heading.last - offset }
+		table.insert(out, vim.tbl_extend("force", heading, shifted))
 	end
 	return out
 end

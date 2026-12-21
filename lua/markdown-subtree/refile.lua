@@ -23,8 +23,8 @@ local function markdown_files(root)
 		local base = vim.fs.basename(dir)
 		return not base:match("^%.") and base ~= "node_modules"
 	end
-	for name, type in vim.fs.dir(root, { depth = math.huge, skip = skip }) do
-		if type == "file" and is_markdown(name) then
+	for name, entry_type in vim.fs.dir(root, { depth = math.huge, skip = skip }) do
+		if entry_type == "file" and is_markdown(name) then
 			table.insert(files, vim.fs.joinpath(root, name))
 		end
 	end
@@ -42,6 +42,12 @@ local function file_headings(path)
 	return ok and Headings.from_lines(lines) or nil
 end
 
+---@param subtree Subtree
+---@param index integer
+local function contains(subtree, index)
+	return index >= subtree.index and index < subtree.stop
+end
+
 ---@param targets RefileTarget[]
 ---@param base RefileTarget fields shared by the file's targets
 ---@param headings Heading[]
@@ -55,15 +61,15 @@ local function add_file_targets(targets, base, headings, exclude)
 			table.remove(outline)
 		end
 		table.insert(outline, heading)
-		if not (exclude and i >= exclude.index and i < exclude.stop) then
-			local path = vim.tbl_map(function(h)
+		if not (exclude and contains(exclude, i)) then
+			local titles = vim.tbl_map(function(h)
 				return h.text
 			end, outline)
 			table.insert(
 				targets,
 				vim.tbl_extend("force", base, {
 					heading = heading,
-					label = file_label .. "/" .. table.concat(path, "/"),
+					label = file_label .. "/" .. table.concat(titles, "/"),
 				})
 			)
 		end
@@ -82,8 +88,8 @@ end
 ---@return RefileTarget[]
 function M.targets(src, scope)
 	local src_path = buf_path(src.buf)
-	local root = src_path and vim.fs.root(src_path, Config.options.refile.root_markers)
-		or vim.fs.normalize(src_path and vim.fs.dirname(src_path) or vim.fn.getcwd())
+	local root = src_path and (vim.fs.root(src_path, Config.options.refile.root_markers) or vim.fs.dirname(src_path))
+		or vim.fs.normalize(vim.fn.getcwd())
 	local function label(path)
 		return path and (vim.fs.relpath(root, path) or vim.fn.fnamemodify(path, ":~")) or "[No Name]"
 	end
@@ -142,7 +148,7 @@ function M.apply(src, target, win)
 		if not index then
 			return "Refile target not found"
 		end
-		if same and index >= src.index and index < src.stop then
+		if same and contains(src, index) then
 			return "Cannot refile to position inside the tree or region"
 		end
 		level = headings[index].level
