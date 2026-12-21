@@ -51,6 +51,19 @@ function M.demote()
 	return report(Ops.shift(1))
 end
 
+---Decrements the level of the heading under the cursor only, not of its children
+---(org-do-promote).
+---@return boolean
+function M.promote_heading()
+	return report(Ops.shift(-1, true))
+end
+
+---Increments the level of the heading under the cursor only (org-do-demote).
+---@return boolean
+function M.demote_heading()
+	return report(Ops.shift(1, true))
+end
+
 ---Swaps the subtree with its previous sibling (org-move-subtree-up).
 ---@return boolean
 function M.move_up()
@@ -77,6 +90,17 @@ end
 ---@return boolean
 function M.prev_sibling(count)
 	return report(Ops.goto_sibling("up", count or vim.v.count1))
+end
+
+---Adds an empty heading at the current subtree's level after the subtree, and starts insert
+---mode on it (org-insert-heading, with org-insert-heading-respect-content as in doom emacs).
+---@return boolean
+function M.insert_heading()
+	local ok = report(Ops.insert_heading())
+	if ok then
+		vim.cmd.startinsert({ bang = true })
+	end
+	return ok
 end
 
 ---@class DeleteArgs

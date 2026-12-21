@@ -45,13 +45,18 @@ end
 
 ---Changes every heading level of the subtree by `delta`, keeping the cursor on its text.
 ---@param delta integer
+---@param heading_only? boolean only the heading under the cursor (org-do-promote/demote)
 ---@return string? err
-function M.shift(delta)
+function M.shift(delta, heading_only)
 	local subtree, err = M.current()
 	if not subtree then
 		return err
 	end
-	local headings = vim.list_slice(subtree.headings, subtree.index, subtree.stop - 1)
+	local root = subtree.headings[subtree.index]
+	if heading_only and vim.api.nvim_win_get_cursor(0)[1] > root.last then
+		return "Not on a heading"
+	end
+	local headings = vim.list_slice(subtree.headings, subtree.index, heading_only and subtree.index or subtree.stop - 1)
 	err = Model.check_shift(headings, delta)
 	if err then
 		return err
@@ -70,6 +75,34 @@ function M.shift(delta)
 		end
 	end
 	vim.api.nvim_win_set_cursor(0, { row, col })
+end
+
+---Adds an empty heading at the level of the one owning the cursor, after its subtree
+---(org-insert-heading with org-insert-heading-respect-content), and puts the cursor on it.
+---@return string? err
+function M.insert_heading()
+	local buf = vim.api.nvim_get_current_buf()
+	local headings, err = Headings.from_buffer(buf)
+	if not headings then
+		return err
+	end
+	local row = vim.api.nvim_win_get_cursor(0)[1]
+	local line_count = vim.api.nvim_buf_line_count(buf)
+	local index = Model.at(headings, row)
+	local level, last = 1, row -- no headings at all: below the cursor line
+	if index then
+		level, last = headings[index].level, Model.last_line(headings, index, line_count)
+	elseif headings[1] then
+		last = headings[1].first - 1
+	end
+	local new = { string.rep("#", level) .. " " }
+	-- a subtree ending in blank lines keeps them; then one more separates whatever follows
+	local last_text = vim.api.nvim_buf_get_lines(buf, last - 1, last, false)[1]
+	if last_text and last_text:match("^%s*$") and last < line_count then
+		table.insert(new, "")
+	end
+	vim.api.nvim_buf_set_lines(buf, last, last, false, new)
+	vim.api.nvim_win_set_cursor(0, { last + 1, #new[1] })
 end
 
 ---Makes the setext heading starting at `lnum`, if any, ATX when it joined the paragraph above.
