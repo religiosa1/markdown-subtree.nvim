@@ -1,0 +1,137 @@
+*markdown-subtree.txt*
+                         For Neovim >= 0.10.0    Last change: 2026 December 21
+
+==============================================================================
+Table of Contents                         *markdown-subtree-table-of-contents*
+
+1. Markdown Subtree                        |markdown-subtree-markdown-subtree|
+  - How it works?            |markdown-subtree-markdown-subtree-how-it-works?|
+  - Installation              |markdown-subtree-markdown-subtree-installation|
+  - Configuration            |markdown-subtree-markdown-subtree-configuration|
+  - API                                |markdown-subtree-markdown-subtree-api|
+  - Tests                            |markdown-subtree-markdown-subtree-tests|
+
+==============================================================================
+1. Markdown Subtree                        *markdown-subtree-markdown-subtree*
+
+Neovim plugin for org-mode style subtree editing of markdown headings.
+
+A subtree is a heading with everything below it, up to the next heading of the
+same or a higher level, trailing blank lines included, as in Emacs’ org-mode.
+Every action works on the subtree whose heading owns the cursor line, so the
+cursor may be anywhere in its body.
+
+It provides actions to:
+
+- Promote / demote every heading of a subtree (`org-promote-subtree`,
+    `org-demote-subtree`)
+- Move a subtree up / down past its sibling (`org-move-subtree-up`,
+    `org-move-subtree-down`)
+- Delete a subtree into a register (`org-cut-subtree`)
+- Refile a subtree under another heading of the buffer, or of any markdown file
+    in the project, picked with `vim.ui.select` (`org-refile`)
+- Select a subtree or its body as a textobject, natively or through mini.ai
+
+Behaviour, including the error messages, follows org-mode in `emacs -Q`:
+
+- Moving never leaves the parent heading: past the first or the last sibling
+    it’s an error.
+- Promoting a level 1 heading or demoting past level 6 is an error, nothing
+    is changed. Skipped levels stay skipped.
+- Refile appends the subtree as the last child of the target, shifting its
+    levels, or to the end of a file at level 1. Like org, it leaves the
+    buffers modified, set `refile.write` to write them.
+
+It doesn’t bind any keys. All actions can be undone.
+
+
+HOW IT WORKS?                *markdown-subtree-markdown-subtree-how-it-works?*
+
+Treesitter only lists the headings, so headings in code blocks, html blocks,
+front matter, list items or block quotes don’t count. Subtree ranges are then
+computed from heading levels, as treesitter’s `section` nodes don’t account
+for setext headings.
+
+Setext headings (`Title` underlined with `===` or `---`) are converted to ATX
+(`# Title`) once their level changes, as setext can only do levels 1 and 2, and
+when an edit puts them right below a non-blank line, which they would join as a
+paragraph.
+
+
+INSTALLATION                  *markdown-subtree-markdown-subtree-installation*
+
+Requires Neovim 0.11+; the markdown treesitter parser ships with Neovim.
+
+With lazy.nvim <https://github.com/folke/lazy.nvim>:
+
+>lua
+    {
+      "religiosa1/markdown-subtree.nvim",
+      ft = { "markdown" },
+      opts = {},
+      keys = {
+        { "<localleader>sh", function() require("markdown-subtree").promote() end, ft = "markdown", desc = "Promote subtree" },
+        { "<localleader>sl", function() require("markdown-subtree").demote() end, ft = "markdown", desc = "Demote subtree" },
+        { "<localleader>sk", function() require("markdown-subtree").move_up() end, ft = "markdown", desc = "Move subtree up" },
+        { "<localleader>sj", function() require("markdown-subtree").move_down() end, ft = "markdown", desc = "Move subtree down" },
+        { "<localleader>sd", function() require("markdown-subtree").delete() end, ft = "markdown", desc = "Delete subtree" },
+        { "<localleader>sr", function() require("markdown-subtree").refile() end, ft = "markdown", desc = "Refile subtree" },
+        { "<localleader>sR", function() require("markdown-subtree").refile({ scope = "dir" }) end, ft = "markdown", desc = "Refile subtree to project" },
+        { "ah", function() require("markdown-subtree").select_textobject("a") end, mode = { "x", "o" }, ft = "markdown", desc = "Subtree" },
+        { "ih", function() require("markdown-subtree").select_textobject("i") end, mode = { "x", "o" }, ft = "markdown", desc = "Subtree body" },
+      },
+    }
+<
+
+
+CONFIGURATION                *markdown-subtree-markdown-subtree-configuration*
+
+Defaults:
+
+>lua
+    {
+      refile = {
+        -- write both files after refiling into another file; org-refile leaves them modified
+        write = false,
+        -- markers of the directory `refile({ scope = "dir" })` searches for targets
+        root_markers = { ".git", ".obsidian" },
+      },
+    }
+<
+
+
+API                                    *markdown-subtree-markdown-subtree-api*
+
+All actions return `true` when they acted. Otherwise they report why with
+`vim.notify` and return `false`.
+
+- `promote()`, `demote()`: change the level of every heading in the subtree.
+- `move_up()`, `move_down()`: swap the subtree with its sibling; the cursor goes
+    to its heading.
+- `delete({ register? })`: delete the subtree linewise. The register defaults to
+    `v:register`; numbered registers shift as with `dd`. `"_"` discards it.
+- `refile({ scope? })`: pick a target and refile the subtree there. `scope` is
+    `"buffer"` (default) or `"dir"`: every `.md`/`.markdown` file under the project
+    root (see `refile.root_markers`, falls back to the file’s directory),
+    skipping hidden directories and `node_modules`.
+- `in_subtree()`: whether the cursor is on or below a heading.
+- `select_textobject(ai_type)`: for `x`/`o` mappings. `"a"` selects the whole
+    subtree, `"i"` its body without the heading and trailing blank lines. A count,
+    or repeating it in visual mode, selects the enclosing subtrees.
+- `mini_ai_regions(ai_type)`: the same as a mini.ai
+<https://github.com/nvim-mini/mini.ai> custom textobject:
+
+>lua
+        custom_textobjects = { h = require("markdown-subtree").mini_ai_regions }
+<
+
+
+TESTS                                *markdown-subtree-markdown-subtree-tests*
+
+>sh
+    make test
+<
+
+Generated by panvimdoc <https://github.com/kdheepak/panvimdoc>
+
+vim:tw=78:ts=8:noet:ft=help:norl:
