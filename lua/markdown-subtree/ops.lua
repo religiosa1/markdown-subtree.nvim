@@ -72,8 +72,7 @@ function M.shift(delta)
 	vim.api.nvim_win_set_cursor(0, { row, col })
 end
 
----Makes the setext heading starting at `lnum`, if any, ATX when the line above isn't blank:
----it would join that line's paragraph otherwise.
+---Makes the setext heading starting at `lnum`, if any, ATX when it joined the paragraph above.
 ---@param buf integer
 ---@param lnum integer
 ---@return integer removed lines
@@ -84,6 +83,12 @@ local function detach_setext_at(buf, lnum)
 	local above = vim.api.nvim_buf_get_lines(buf, lnum - 2, lnum - 1, false)[1]
 	if above:match("^%s*$") then
 		return 0
+	end
+	-- a heading, fence or thematic break above doesn't continue into it
+	for _, heading in ipairs(Headings.from_buffer(buf) or {}) do
+		if heading.first == lnum then
+			return 0
+		end
 	end
 	-- parsed on their own, the lines below don't join the line above
 	local rest = vim.api.nvim_buf_get_lines(buf, lnum - 1, -1, false)
