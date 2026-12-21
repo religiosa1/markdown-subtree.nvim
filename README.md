@@ -97,6 +97,7 @@ All actions return `true` when they acted. Otherwise they report why with
   project root (see `refile.root_markers`, falls back to the file's directory),
   skipping hidden directories and `node_modules`.
 - `in_subtree()`: whether the cursor is on or below a heading.
+- `is_heading()`: whether the cursor is on a heading line.
 - `select_textobject(ai_type)`: for `x`/`o` mappings. `"a"` selects the whole
   subtree, `"i"` its body without the heading and trailing blank lines. A count,
   or repeating it in visual mode, selects the enclosing subtrees.

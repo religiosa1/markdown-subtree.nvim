@@ -81,6 +81,15 @@ describe("promote/demote", function()
 	end)
 end)
 
+it("tells heading lines apart", function()
+	set_buf({ "pre", "", "Title", "=====", "x", "# B" }, 1)
+	assert.is_false(MS.is_heading())
+	for lnum, expected in ipairs({ false, false, true, true, false, true }) do
+		vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+		assert.equal(expected, MS.is_heading(), "line " .. lnum)
+	end
+end)
+
 describe("move", function()
 	it("swaps with the previous sibling, trailing blanks travel along", function()
 		set_buf(doc, 9)
@@ -113,6 +122,15 @@ describe("move", function()
 		assert.is_true(MS.move_down())
 		assert.same({ "B", "---", "b", "## A", "a", "" }, get_buf())
 		assert.equal(4, row())
+	end)
+
+	it("keeps a setext heading below a line that ends a paragraph", function()
+		set_buf({ "Title", "=====", "x", "# B" }, 4)
+		assert.is_true(MS.move_up())
+		assert.same({ "# B", "Title", "=====", "x" }, get_buf())
+		set_buf({ "# A", "a", "```", "```", "Title", "=====", "x" }, 5)
+		assert.is_true(MS.move_up())
+		assert.same({ "Title", "=====", "x", "# A", "a", "```", "```" }, get_buf())
 	end)
 
 	it("doesn't leave the parent", function()

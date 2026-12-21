@@ -28,6 +28,17 @@ function M.in_subtree()
 	return Ops.current() ~= nil
 end
 
+---Cursor is on a heading line (any line of a setext heading).
+---@return boolean
+function M.is_heading()
+	local subtree = Ops.current()
+	if not subtree then
+		return false
+	end
+	local row = vim.api.nvim_win_get_cursor(0)[1]
+	return row <= subtree.headings[subtree.index].last
+end
+
 ---Promotes every heading of the subtree one level (org-promote-subtree).
 ---@return boolean
 function M.promote()
