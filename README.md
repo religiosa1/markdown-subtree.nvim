@@ -11,6 +11,8 @@ It provides actions to:
 
 - Promote / demote every heading of a subtree (`org-promote-subtree`,
   `org-demote-subtree`)
+- Go to the next / previous sibling heading
+  (`org-forward-heading-same-level`, `org-backward-heading-same-level`)
 - Move a subtree up / down past its sibling (`org-move-subtree-up`,
   `org-move-subtree-down`)
 - Delete a subtree into a register (`org-cut-subtree`)
@@ -96,6 +98,11 @@ All actions return `true` when they acted. Otherwise they report why with
   `"buffer"` (default) or `"dir"`: every `.md`/`.markdown` file under the
   project root (see `refile.root_markers`, falls back to the file's directory),
   skipping hidden directories and `node_modules`.
+- `next_sibling(count?)`, `prev_sibling(count?)`: go to the heading of the same
+  level under the same parent, `count` (default `v:count1`) times
+  (`org-forward-heading-same-level`, `org-backward-heading-same-level`). From a
+  body line they start from its heading; past the last sibling they stay on the
+  last one there is.
 - `in_subtree()`: whether the cursor is on or below a heading.
 - `is_heading()`: whether the cursor is on a heading line.
 - `select_textobject(ai_type)`: for `x`/`o` mappings. `"a"` selects the whole

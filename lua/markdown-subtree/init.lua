@@ -63,6 +63,22 @@ function M.move_down()
 	return report(Ops.move("down"))
 end
 
+---Goes to the next heading of the same level under the same parent, [count] times
+---(org-forward-heading-same-level). Stays on the last one there is, like org.
+---@param count? integer default v:count1
+---@return boolean
+function M.next_sibling(count)
+	return report(Ops.goto_sibling("down", count or vim.v.count1))
+end
+
+---Goes to the previous heading of the same level under the same parent, [count] times
+---(org-backward-heading-same-level). Stays on the first one there is, like org.
+---@param count? integer default v:count1
+---@return boolean
+function M.prev_sibling(count)
+	return report(Ops.goto_sibling("up", count or vim.v.count1))
+end
+
 ---@class DeleteArgs
 ---@field register? string register to delete into; defaults to v:register, "_" discards
 

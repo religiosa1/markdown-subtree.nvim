@@ -121,6 +121,38 @@ function M.detach_setext(buf, lnums, row)
 	return row
 end
 
+---Puts the cursor on the heading `count` siblings away, or as far as the siblings go: at least
+---on the heading owning the cursor line. Before the first heading "down" goes to it.
+---@param direction "up"|"down"
+---@param count integer
+---@return string? err
+function M.goto_sibling(direction, count)
+	local headings, err = Headings.from_buffer(vim.api.nvim_get_current_buf())
+	if not headings then
+		return err
+	end
+	local row = vim.api.nvim_win_get_cursor(0)[1]
+	local index = Model.at(headings, row)
+	if not index then
+		if direction == "up" or not headings[1] then
+			return
+		end
+		index, count = 1, count - 1
+	end
+	local find_sibling = direction == "up" and Model.prev_sibling or Model.next_sibling
+	for _ = 1, count do
+		local sibling = find_sibling(headings, index)
+		if not sibling then
+			break
+		end
+		index = sibling
+	end
+	if headings[index].first ~= row then
+		vim.cmd("normal! m'")
+	end
+	vim.api.nvim_win_set_cursor(0, { headings[index].first, 0 })
+end
+
 ---Swaps the subtree with its previous or next sibling; the cursor goes to its heading.
 ---@param direction "up"|"down"
 ---@return string? err

@@ -145,6 +145,51 @@ describe("move", function()
 	end)
 end)
 
+describe("sibling navigation", function()
+	-- emacs -Q org-forward/backward-heading-same-level, from heading and body lines
+	local nav = { "pre", "# A", "a", "## A1", "a1", "## A2", "a2", "# B", "b", "# C", "c" }
+	local cases = {
+		{ "next", 2, 1, 8 },
+		{ "next", 3, 1, 8 },
+		{ "next", 5, 1, 6 },
+		{ "next", 6, 1, 6 },
+		{ "next", 9, 1, 10 },
+		{ "next", 11, 1, 10 },
+		{ "next", 2, 2, 10 },
+		{ "next", 1, 1, 2 },
+		{ "prev", 8, 1, 2 },
+		{ "prev", 9, 1, 2 },
+		{ "prev", 7, 1, 4 },
+		{ "prev", 4, 1, 4 },
+		{ "prev", 10, 2, 2 },
+		{ "prev", 1, 1, 1 },
+	}
+	for _, case in ipairs(cases) do
+		local direction, from, count, to = unpack(case)
+		it(("%s x%d from line %d goes to line %d"):format(direction, count, from, to), function()
+			set_buf(nav, from, 0)
+			assert.is_true(MS[direction .. "_sibling"](count))
+			assert.same({ to, 0 }, vim.api.nvim_win_get_cursor(0))
+		end)
+	end
+
+	it("stays across a skipped level", function()
+		set_buf({ "# A", "### x", "## y" }, 2)
+		MS.next_sibling(1)
+		assert.equal(2, row())
+		set_buf({ "# A", "### x", "## y" }, 3)
+		MS.prev_sibling(1)
+		assert.equal(3, row())
+	end)
+
+	it("leaves a jumplist entry", function()
+		set_buf(nav, 2)
+		MS.next_sibling(1)
+		vim.cmd("normal! \15")
+		assert.equal(2, row())
+	end)
+end)
+
 describe("delete", function()
 	it("cuts the subtree linewise into the register", function()
 		set_buf(doc, 5)
