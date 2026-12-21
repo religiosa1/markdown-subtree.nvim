@@ -25,10 +25,12 @@ It provides actions to:
 
 - Promote / demote every heading of a subtree (`org-promote-subtree`,
     `org-demote-subtree`)
+- Promote / demote a single heading (`org-do-promote`, `org-do-demote`)
 - Go to the next / previous sibling heading
     (`org-forward-heading-same-level`, `org-backward-heading-same-level`)
 - Move a subtree up / down past its sibling (`org-move-subtree-up`,
     `org-move-subtree-down`)
+- Insert a heading of the same level after the subtree (`org-insert-heading`)
 - Delete a subtree into a register (`org-cut-subtree`)
 - Refile a subtree under another heading of the buffer, or of any markdown file
     in the project, picked with `vim.ui.select` (`org-refile`)
@@ -108,6 +110,9 @@ All actions return `true` when they acted. Otherwise they report why with
 `vim.notify` and return `false`.
 
 - `promote()`, `demote()`: change the level of every heading in the subtree.
+- `promote_heading()`, `demote_heading()`: change the level of the heading under
+    the cursor only, leaving its children as they are. The cursor must be on the
+    heading line.
 - `move_up()`, `move_down()`: swap the subtree with its sibling; the cursor goes
     to its heading.
 - `delete({ register? })`: delete the subtree linewise. The register defaults to
@@ -121,6 +126,12 @@ All actions return `true` when they acted. Otherwise they report why with
     (`org-forward-heading-same-level`, `org-backward-heading-same-level`). From a
     body line they start from its heading; past the last sibling they stay on the
     last one there is.
+- `insert_heading()`: add an empty heading after the subtree, at the level of its
+    heading, and start insert mode at its end. Before the first heading it adds a
+    level 1 heading right above it. As `org-insert-heading` with
+    `org-insert-heading-respect-content` (doom emacs’ `M-RET`), without org’s
+    blank line guessing: blank lines ending the subtree stay above the new heading,
+    and one more separates it from what follows.
 - `in_subtree()`: whether the cursor is on or below a heading.
 - `is_heading()`: whether the cursor is on a heading line.
 - `select_textobject(ai_type)`: for `x`/`o` mappings. `"a"` selects the whole
