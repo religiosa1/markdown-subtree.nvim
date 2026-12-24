@@ -1,5 +1,5 @@
 *markdown-subtree.txt*
-                         For Neovim >= 0.10.0    Last change: 2026 December 21
+                                                          For Neovim >= 0.10.0
 
 ==============================================================================
 Table of Contents                         *markdown-subtree-table-of-contents*
