@@ -1,5 +1,15 @@
 # Markdown Subtree
 
+> [!IMPORTANT]
+> This plugin is now a part of [mdorg.nvim](https://github.com/religiosa1/mdorg.nvim),
+> which provides an org-mode like editing experience for markdown: tables, headings,
+> lists and links. This repository is archived, all further development happens there.
+>
+> You can still use only this part of it: install `religiosa1/mdorg.nvim` and replace
+> `require("markdown-subtree")` with `require("mdorg.subtree")`, see
+> [its docs](https://github.com/religiosa1/mdorg.nvim/blob/master/docs/subtree.md).
+> It requires Neovim 0.13+.
+
 Neovim plugin for org-mode style subtree editing of markdown headings.
 
 A subtree is a heading with everything below it, up to the next heading of the
